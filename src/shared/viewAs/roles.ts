@@ -1,4 +1,6 @@
-export type Role = 'agent' | 'team_lead' | 'trainer' | 'admin';
+import type { Role } from '../data';
+
+export type { Role };
 
 export type TabId = 'team-lead' | 'trainer' | 'agent' | 'admin';
 
@@ -11,12 +13,6 @@ export interface TabDefinition {
 export interface RoleOption {
   id: Role;
   label: string;
-}
-
-export interface DummyAgent {
-  id: string;
-  name: string;
-  team: string;
 }
 
 export const ALL_TABS: readonly TabDefinition[] = [
@@ -47,13 +43,6 @@ export const DEFAULT_TAB_BY_ROLE: Record<Role, TabId> = {
   trainer: 'trainer',
   admin: 'team-lead',
 };
-
-// Placeholder agents used until the shared database is connected
-export const DUMMY_AGENTS: readonly DummyAgent[] = [
-  { id: 'alan-turing', name: 'Alan Turing', team: 'Team Aurora' },
-  { id: 'marsha-johnson', name: 'Marsha Johnson', team: 'Team Fjord' },
-  { id: 'sally-ride', name: 'Sally Ride', team: 'Team Polaris' },
-] as const;
 
 export function getVisibleTabs(role: Role): TabDefinition[] {
   const allowed = VISIBLE_TABS_BY_ROLE[role];

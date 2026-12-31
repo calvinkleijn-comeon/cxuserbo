@@ -5,6 +5,13 @@ node_modules/
 dist/
 dist-ssr/
 
+# Local Firebase emulator data and logs
+.emulator-data/
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
 # Local environment files
 .env
 .env.local

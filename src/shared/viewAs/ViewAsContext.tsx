@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { DUMMY_AGENTS, ROLE_OPTIONS } from './roles';
-import type { DummyAgent, Role } from './roles';
+import { useAgents } from '../data';
+import type { Actor, Agent, Role } from '../data';
+import { ROLE_OPTIONS } from './roles';
 
 const STORAGE_ROLE_KEY = 'cxbo.viewAs.role';
 const STORAGE_AGENT_KEY = 'cxbo.viewAs.agentId';
@@ -12,10 +13,12 @@ export interface ViewAsContextValue {
   setRole: (role: Role) => void;
   selectedAgentId: string;
   setSelectedAgentId: (agentId: string) => void;
-  selectedAgent: DummyAgent;
+  selectedAgent: Agent | null;
+  agents: Agent[];
+  agentsLoading: boolean;
   actorName: string;
   setActorName: (name: string) => void;
-  dummyAgents: readonly DummyAgent[];
+  actor: Actor;
 }
 
 const ViewAsContext = createContext<ViewAsContextValue | null>(null);
@@ -42,46 +45,63 @@ function getInitialRole(): Role {
   return valid ? (saved as Role) : 'team_lead';
 }
 
-function getInitialAgentId(): string {
-  const saved = readStorage(STORAGE_AGENT_KEY);
-  const valid = DUMMY_AGENTS.some((agent) => agent.id === saved);
-  return valid && saved ? saved : DUMMY_AGENTS[0].id;
-}
-
 export function ViewAsProvider({ children }: { children: ReactNode }) {
+  const { data: agents, loading: agentsLoading } = useAgents();
   const [role, setRoleState] = useState<Role>(getInitialRole);
-  const [selectedAgentId, setSelectedAgentIdState] = useState<string>(getInitialAgentId);
-  const [actorName, setActorNameState] = useState<string>(() => readStorage(STORAGE_NAME_KEY) ?? '');
+  const [selectedAgentId, setSelectedAgentIdState] = useState<string>(
+    () => readStorage(STORAGE_AGENT_KEY) ?? '',
+  );
+  const [actorName, setActorNameState] = useState<string>(
+    () => readStorage(STORAGE_NAME_KEY) ?? '',
+  );
 
   useEffect(() => {
     writeStorage(STORAGE_ROLE_KEY, role);
   }, [role]);
 
   useEffect(() => {
-    writeStorage(STORAGE_AGENT_KEY, selectedAgentId);
+    if (selectedAgentId) {
+      writeStorage(STORAGE_AGENT_KEY, selectedAgentId);
+    }
   }, [selectedAgentId]);
 
   useEffect(() => {
     writeStorage(STORAGE_NAME_KEY, actorName);
   }, [actorName]);
 
+  // Keep selectedAgentId valid once real agents load from Firestore.
+  useEffect(() => {
+    if (agents.length === 0) return;
+    const exists = agents.some((agent) => agent.id === selectedAgentId);
+    if (!exists) {
+      setSelectedAgentIdState(agents[0].id);
+    }
+  }, [agents, selectedAgentId]);
+
   const selectedAgent = useMemo(
-    () => DUMMY_AGENTS.find((agent) => agent.id === selectedAgentId) ?? DUMMY_AGENTS[0],
-    [selectedAgentId],
+    () => agents.find((agent) => agent.id === selectedAgentId) ?? agents[0] ?? null,
+    [agents, selectedAgentId],
+  );
+
+  const actor = useMemo<Actor>(
+    () => ({ role, name: actorName }),
+    [role, actorName],
   );
 
   const value = useMemo<ViewAsContextValue>(
     () => ({
       role,
       setRole: setRoleState,
-      selectedAgentId,
+      selectedAgentId: selectedAgent?.id ?? selectedAgentId,
       setSelectedAgentId: setSelectedAgentIdState,
       selectedAgent,
+      agents,
+      agentsLoading,
       actorName,
       setActorName: setActorNameState,
-      dummyAgents: DUMMY_AGENTS,
+      actor,
     }),
-    [role, selectedAgentId, selectedAgent, actorName],
+    [role, selectedAgentId, selectedAgent, agents, agentsLoading, actorName, actor],
   );
 
   return <ViewAsContext.Provider value={value}>{children}</ViewAsContext.Provider>;

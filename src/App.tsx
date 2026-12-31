@@ -29,9 +29,10 @@ export function App() {
     setRole,
     selectedAgentId,
     setSelectedAgentId,
+    agents,
+    agentsLoading,
     actorName,
     setActorName,
-    dummyAgents,
   } = useViewAs();
   const location = useLocation();
 
@@ -112,13 +113,20 @@ export function App() {
                 <select
                   value={selectedAgentId}
                   onChange={(event) => setSelectedAgentId(event.target.value)}
-                  className="cursor-pointer rounded-[24px] bg-surface px-4 py-1.5 text-sm font-medium text-ink shadow-[0_10px_30px_-10px_rgba(45,49,45,0.1)]"
+                  disabled={agentsLoading || agents.length === 0}
+                  className="cursor-pointer rounded-[24px] bg-surface px-4 py-1.5 text-sm font-medium text-ink shadow-[0_10px_30px_-10px_rgba(45,49,45,0.1)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {dummyAgents.map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name}
+                  {agents.length === 0 ? (
+                    <option value="">
+                      {agentsLoading ? 'Loading agents…' : 'No agents found (run seed)'}
                     </option>
-                  ))}
+                  ) : (
+                    agents.map((agent) => (
+                      <option key={agent.id} value={agent.id}>
+                        {agent.firstName} {agent.lastName}
+                      </option>
+                    ))
+                  )}
                 </select>
               </label>
             )}
