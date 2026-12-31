@@ -1,42 +1,88 @@
+import { useMemo, useState } from 'react';
 import {
-  STAGE_LABELS,
-  getAgentFullName,
-  getAgentStage,
-  getOverdueTrainingCount,
-  isOffboardingPending,
+  useAccesses,
   useAgents,
+  useSkills,
   useTeams,
   useTrainings,
 } from '../../shared/data';
-import type { AgentStage } from '../../shared/data';
 import { Card, PageHeader } from '../../shared/ui';
-
-const STAGE_BADGE_CLASSES: Record<AgentStage, string> = {
-  hired: 'bg-mint text-ink',
-  in_training: 'bg-mint text-ink',
-  active: 'bg-neon text-ink shadow-[0_0_12px_rgba(52,239,114,0.3)]',
-  left: 'bg-muted-bg text-ink',
-  moved: 'bg-muted-bg text-ink',
-};
+import { AgentList } from './AgentList';
+import { FilterPanel } from './FilterPanel';
+import { downloadAgentsCsv } from './csv';
+import {
+  DEFAULT_FILTERS,
+  buildAgentRowSummaries,
+  filterAgents,
+  hasActiveFilters,
+} from './filters';
+import type { TeamLeadFilters } from './filters';
 
 export function TeamLeadPage() {
   const { data: agents, loading, error } = useAgents();
-  const { data: teams } = useTeams();
-  const { data: trainings } = useTrainings();
+  const { data: teams } = useTeams(true);
+  const { data: skills } = useSkills(true);
+  const { data: accesses } = useAccesses(true);
+  const { data: trainings } = useTrainings(true);
 
-  const teamNameById = new Map(teams.map((team) => [team.id, team.name]));
+  const [filters, setFilters] = useState<TeamLeadFilters>(DEFAULT_FILTERS);
+
+  const activeTeams = useMemo(() => teams.filter((team) => !team.archived), [teams]);
+  const activeSkills = useMemo(() => skills.filter((skill) => !skill.archived), [skills]);
+  const activeAccesses = useMemo(
+    () => accesses.filter((access) => !access.archived),
+    [accesses],
+  );
+
+  const teamNameById = useMemo(
+    () => new Map(teams.map((team) => [team.id, team.name])),
+    [teams],
+  );
+  const skillNameById = useMemo(
+    () => new Map(skills.map((skill) => [skill.id, skill.name])),
+    [skills],
+  );
+
+  const filteredAgents = useMemo(
+    () => filterAgents(agents, trainings, filters),
+    [agents, trainings, filters],
+  );
+
+  const rows = useMemo(
+    () => buildAgentRowSummaries(filteredAgents, teamNameById, trainings),
+    [filteredAgents, teamNameById, trainings],
+  );
+
+  const filtersActive = hasActiveFilters(filters);
+
+  function resetFilters(): void {
+    setFilters(DEFAULT_FILTERS);
+  }
 
   return (
     <div>
       <PageHeader
         eyebrow="Team Lead Tab"
         title="Team Lead"
-        description="Temporary plain list of all agents from the shared local database, so we can confirm live updates are flowing."
+        description={
+          loading
+            ? 'Loading staff overview from the shared database…'
+            : `Showing ${rows.length} of ${agents.length} ${agents.length === 1 ? 'agent' : 'agents'}.`
+        }
+        actions={
+          <button
+            type="button"
+            disabled={loading || rows.length === 0}
+            onClick={() => downloadAgentsCsv(rows, skillNameById)}
+            className="bg-action cursor-pointer rounded-full px-6 py-3 text-sm font-black uppercase tracking-tight text-ink shadow-[0_0_18px_rgba(52,239,114,0.35)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Download CSV
+          </button>
+        }
       />
-      <Card>
-        {loading ? (
-          <p className="text-base font-medium text-ink/70">Loading agents from the emulator…</p>
-        ) : error ? (
+
+      {error ? (
+        <Card>
           <div className="space-y-2 rounded-[24px] bg-danger-bg p-6 text-danger-ink">
             <p className="font-black uppercase tracking-tight">Could not connect to database</p>
             <p className="text-sm">{error.message}</p>
@@ -45,61 +91,36 @@ export function TeamLeadPage() {
               <code className="rounded bg-white/60 px-2 py-0.5">npm.cmd run dev:all</code>.
             </p>
           </div>
-        ) : agents.length === 0 ? (
+        </Card>
+      ) : loading ? (
+        <Card>
+          <p className="text-base font-medium text-ink/70">Loading agents from the emulator…</p>
+        </Card>
+      ) : agents.length === 0 ? (
+        <Card>
           <p className="text-base font-medium text-ink/70">
             No agents in the database yet. While the emulator is running, run{' '}
             <code className="rounded bg-bg px-2 py-0.5 text-sm">npm.cmd run seed</code> in a
             terminal to load the 26 mock agents.
           </p>
-        ) : (
-          <div className="space-y-4">
-            <p className="text-sm font-medium text-ink/70">
-              Showing all {agents.length} agents (temporary live check list).
-            </p>
-            <ul className="space-y-1.5">
-              {agents.map((agent, index) => {
-                const stage = getAgentStage(agent);
-                const offboardingPending = isOffboardingPending(agent);
-                const overdueCount = getOverdueTrainingCount(agent, trainings);
-                const teamName = teamNameById.get(agent.teamId) ?? agent.teamId;
-
-                return (
-                  <li
-                    key={agent.id}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-[24px] px-5 py-3 ${
-                      index % 2 === 0 ? 'bg-bg' : 'bg-surface'
-                    }`}
-                  >
-                    <div className="min-w-[200px]">
-                      <span className="font-medium text-ink">{getAgentFullName(agent)}</span>
-                      <span className="ml-3 text-sm text-ink/60">
-                        {agent.title} · {teamName}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {overdueCount > 0 && (
-                        <span className="rounded-full bg-danger-bg px-3 py-1 text-xs font-medium text-danger-ink">
-                          {overdueCount} overdue
-                        </span>
-                      )}
-                      {offboardingPending && (
-                        <span className="rounded-full bg-warn-bg px-3 py-1 text-xs font-medium text-warn-ink">
-                          Offboarding pending
-                        </span>
-                      )}
-                      <span
-                        className={`rounded-full px-3.5 py-1 text-xs font-medium ${STAGE_BADGE_CLASSES[stage]}`}
-                      >
-                        {STAGE_LABELS[stage]}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <>
+          <FilterPanel
+            filters={filters}
+            onChange={setFilters}
+            onReset={resetFilters}
+            teams={activeTeams}
+            skills={activeSkills}
+            accesses={activeAccesses}
+          />
+          <AgentList
+            rows={rows}
+            onResetFilters={resetFilters}
+            hasActiveFilters={filtersActive}
+          />
+        </>
+      )}
     </div>
   );
 }
