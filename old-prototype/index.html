@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CX User Back Office — Onboarding &amp; Offboarding POC</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="bo-app">
+      <header class="bo-topbar">
+        <div class="bo-topbar__inner">
+          <div class="bo-brand">
+            <div class="bo-brand__mark" aria-hidden="true">CX</div>
+            <div>
+              <h1 class="bo-brand__title">CX User Back Office</h1>
+              <p class="bo-brand__subtitle">Employee Onboarding &amp; Offboarding POC · Shared Live Store</p>
+            </div>
+          </div>
+
+          <div class="bo-topbar__right">
+            <div id="kpi-strip" class="bo-kpi-strip" aria-live="polite"></div>
+            <button id="reset-demo-btn" type="button" class="bo-btn bo-btn--ghost">
+              Reset Demo Data
+            </button>
+          </div>
+        </div>
+
+        <nav class="bo-tabs" aria-label="Role Navigation">
+          <button
+            type="button"
+            class="bo-tab is-active"
+            data-tab="team-leader"
+            aria-selected="true"
+          >
+            Team Leader
+          </button>
+          <button
+            type="button"
+            class="bo-tab"
+            data-tab="trainer"
+            aria-selected="false"
+          >
+            Trainer
+          </button>
+        </nav>
+      </header>
+
+      <main id="tab-root" class="bo-main"></main>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
