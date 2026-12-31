@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/900.css";
+
+@theme {
+  /* Brand colours (AGENTS.md section 8) */
+  --color-bg: #F9FAFB;
+  --color-surface: #FFFFFF;
+  --color-ink: #2D312D;
+  --color-neon: #34EF72;
+  --color-mint: #CCF7CC;
+
+  /* Warning placeholder colours */
+  --color-warn-bg: #FDE7C2;
+  --color-warn-ink: #8A5A00;
+  --color-danger-bg: #FDD9D7;
+  --color-danger-ink: #9B1C1C;
+
+  /* Neutral pill colour for disabled states */
+  --color-muted-bg: #E5E7EB;
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Border radius */
+  --radius-small: 24px;
+  --radius-card: 40px;
+
+  /* Elevation & glows */
+  --shadow-card: 0 10px 30px -10px rgba(45, 49, 45, 0.1);
+  --shadow-neon: 0 0 18px rgba(52, 239, 114, 0.45);
+  --shadow-neon-soft: 0 0 12px rgba(52, 239, 114, 0.28);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  /* Keep focus visible without hard borders */
+  :focus-visible {
+    outline: 3px solid rgba(52, 239, 114, 0.65);
+    outline-offset: 2px;
+  }
+}
+
+/* Brand helpers usable by every tab */
+@utility bg-action {
+  background-image: linear-gradient(28deg, #67D3F2, #33F072);
+  color: var(--color-ink);
+}
+
+@utility glass-bar {
+  background-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px -10px rgba(45, 49, 45, 0.1);
+}
+
+@utility headline-house {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}

@@ -85,8 +85,17 @@ Rules:
 A glass "View as" bar at the top of every page has:
 
 - a role switch: **Agent / Team Lead / Trainer / Admin**
-- in Agent view, a dropdown to pick which mock agent you are
+- whenever the **Agent** tab is open (in Agent view or when Admin opens it), a dropdown to pick which mock agent to view
 - a "Your name" text box (remembered in the browser), used in the change history
+
+**Tab visibility by role:**
+
+| Role | Visible tabs |
+| --- | --- |
+| Agent | Agent |
+| Team Lead | Team Lead, Trainer |
+| Trainer | Team Lead, Trainer |
+| Admin | Team Lead, Trainer, Agent, Admin |
 
 | Action | Agent | Team Lead | Trainer | Admin |
 | --- | --- | --- | --- | --- |
