@@ -5,6 +5,8 @@ import type { AgentRowSummary } from './filters';
 
 interface AgentListProps {
   rows: readonly AgentRowSummary[];
+  selectedAgentId: string | null;
+  onSelectAgent: (agentId: string) => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
 }
@@ -20,7 +22,13 @@ const STAGE_BADGE_CLASSES: Record<AgentStage, string> = {
 const GRID_COLUMNS =
   'lg:grid lg:grid-cols-[minmax(170px,1.4fr)_minmax(130px,1fr)_minmax(120px,0.9fr)_minmax(150px,1fr)_minmax(110px,0.75fr)_minmax(150px,1fr)_minmax(170px,1.1fr)] lg:items-center lg:gap-4';
 
-export function AgentList({ rows, onResetFilters, hasActiveFilters }: AgentListProps) {
+export function AgentList({
+  rows,
+  selectedAgentId,
+  onSelectAgent,
+  onResetFilters,
+  hasActiveFilters,
+}: AgentListProps) {
   if (rows.length === 0) {
     return (
       <Card>
@@ -61,67 +69,79 @@ export function AgentList({ rows, onResetFilters, hasActiveFilters }: AgentListP
           </div>
 
           {/* Rows — no borders, alternating bg / surface */}
-          <ul className="space-y-1.5">
-            {rows.map((row, index) => (
-              <li
-                key={row.agent.id}
-                className={`flex flex-col gap-3 rounded-[24px] px-5 py-3.5 ${GRID_COLUMNS} ${
-                  index % 2 === 0 ? 'bg-bg' : 'bg-surface'
-                }`}
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-ink">{getAgentFullName(row.agent)}</p>
-                </div>
-
-                <div className="text-sm text-ink/85">{row.agent.title}</div>
-
-                <div className="text-sm text-ink/85">{row.teamName}</div>
-
-                <div>
-                  <span
-                    className={`inline-block rounded-full px-3.5 py-1 text-xs font-medium ${STAGE_BADGE_CLASSES[row.stage]}`}
+          <ul className="space-y-1.5 px-1 pb-2">
+            {rows.map((row, index) => {
+              const isSelected = row.agent.id === selectedAgentId;
+              return (
+                <li key={row.agent.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectAgent(row.agent.id)}
+                    aria-expanded={isSelected}
+                    className={[
+                      `flex w-full cursor-pointer flex-col gap-3 rounded-[24px] px-5 py-3.5 text-left transition-all ${GRID_COLUMNS}`,
+                      isSelected
+                        ? 'bg-mint shadow-[0_0_18px_rgba(52,239,114,0.35)]'
+                        : index % 2 === 0
+                          ? 'bg-bg hover:bg-mint/45'
+                          : 'bg-surface hover:bg-mint/45',
+                    ].join(' ')}
                   >
-                    {STAGE_LABELS[row.stage]}
-                  </span>
-                </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-ink">{getAgentFullName(row.agent)}</p>
+                    </div>
 
-                <div className="text-sm text-ink/85">
-                  {formatDisplayDate(row.agent.startDate)}
-                </div>
+                    <div className="text-sm text-ink/85">{row.agent.title}</div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {row.activeAccesses > 0 && (
-                    <span className="rounded-full bg-neon px-3 py-1 text-xs font-medium text-ink shadow-[0_0_12px_rgba(52,239,114,0.3)]">
-                      {row.activeAccesses} active
-                    </span>
-                  )}
-                  {row.requestedAccesses > 0 && (
-                    <span className="rounded-full bg-mint px-3 py-1 text-xs font-medium text-ink">
-                      {row.requestedAccesses} requested
-                    </span>
-                  )}
-                  {row.activeAccesses === 0 && row.requestedAccesses === 0 && (
-                    <span className="text-xs text-ink/45">—</span>
-                  )}
-                </div>
+                    <div className="text-sm text-ink/85">{row.teamName}</div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {row.offboardingPending && (
-                    <span className="rounded-full bg-warn-bg px-3 py-1 text-xs font-medium text-warn-ink">
-                      Offboarding pending
-                    </span>
-                  )}
-                  {row.overdueCount > 0 && (
-                    <span className="rounded-full bg-danger-bg px-3 py-1 text-xs font-medium text-danger-ink">
-                      {row.overdueCount} overdue
-                    </span>
-                  )}
-                  {!row.offboardingPending && row.overdueCount === 0 && (
-                    <span className="text-xs text-ink/45">—</span>
-                  )}
-                </div>
-              </li>
-            ))}
+                    <div>
+                      <span
+                        className={`inline-block rounded-full px-3.5 py-1 text-xs font-medium ${STAGE_BADGE_CLASSES[row.stage]}`}
+                      >
+                        {STAGE_LABELS[row.stage]}
+                      </span>
+                    </div>
+
+                    <div className="text-sm text-ink/85">
+                      {formatDisplayDate(row.agent.startDate)}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {row.activeAccesses > 0 && (
+                        <span className="rounded-full bg-neon px-3 py-1 text-xs font-medium text-ink shadow-[0_0_12px_rgba(52,239,114,0.3)]">
+                          {row.activeAccesses} active
+                        </span>
+                      )}
+                      {row.requestedAccesses > 0 && (
+                        <span className="rounded-full bg-mint px-3 py-1 text-xs font-medium text-ink">
+                          {row.requestedAccesses} requested
+                        </span>
+                      )}
+                      {row.activeAccesses === 0 && row.requestedAccesses === 0 && (
+                        <span className="text-xs text-ink/45">—</span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {row.offboardingPending && (
+                        <span className="rounded-full bg-warn-bg px-3 py-1 text-xs font-medium text-warn-ink">
+                          Offboarding pending
+                        </span>
+                      )}
+                      {row.overdueCount > 0 && (
+                        <span className="rounded-full bg-danger-bg px-3 py-1 text-xs font-medium text-danger-ink">
+                          {row.overdueCount} overdue
+                        </span>
+                      )}
+                      {!row.offboardingPending && row.overdueCount === 0 && (
+                        <span className="text-xs text-ink/45">—</span>
+                      )}
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
