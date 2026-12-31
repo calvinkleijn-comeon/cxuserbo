@@ -8,6 +8,7 @@ import {
 } from '../../shared/data';
 import { Card, PageHeader } from '../../shared/ui';
 import { AgentList } from './AgentList';
+import { AgentSidePanel } from './AgentSidePanel';
 import { FilterPanel } from './FilterPanel';
 import { downloadAgentsCsv } from './csv';
 import {
@@ -26,6 +27,12 @@ export function TeamLeadPage() {
   const { data: trainings } = useTrainings(true);
 
   const [filters, setFilters] = useState<TeamLeadFilters>(DEFAULT_FILTERS);
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+
+  const selectedAgent = useMemo(
+    () => (selectedAgentId ? agents.find((agent) => agent.id === selectedAgentId) ?? null : null),
+    [agents, selectedAgentId],
+  );
 
   const activeTeams = useMemo(() => teams.filter((team) => !team.archived), [teams]);
   const activeSkills = useMemo(() => skills.filter((skill) => !skill.archived), [skills]);
@@ -116,9 +123,21 @@ export function TeamLeadPage() {
           />
           <AgentList
             rows={rows}
+            selectedAgentId={selectedAgent?.id ?? null}
+            onSelectAgent={setSelectedAgentId}
             onResetFilters={resetFilters}
             hasActiveFilters={filtersActive}
           />
+          {selectedAgent && (
+            <AgentSidePanel
+              agent={selectedAgent}
+              teams={teams}
+              accesses={accesses}
+              skills={skills}
+              trainings={trainings}
+              onClose={() => setSelectedAgentId(null)}
+            />
+          )}
         </>
       )}
     </div>
